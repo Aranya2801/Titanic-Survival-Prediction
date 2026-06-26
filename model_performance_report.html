@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="UTF-8"><title>Model Performance Report — Titanic AI Platform</title>
+<style>
+  body { font-family: 'Inter', sans-serif; background: #0D1117; color: #E6EDF3; padding: 40px; line-height: 1.6; }
+  .page-header { border-left: 4px solid #FFD700; padding: 24px 32px; background: #161B22; border-radius: 0 12px 12px 0; margin-bottom: 40px; }
+  .page-header h1 { font-size: 2rem; color: #FFD700; font-weight: 800; }
+  .page-header p  { color: #8B949E; font-size: 0.9rem; }
+  .meta { display: flex; gap: 12px; margin-top: 12px; flex-wrap: wrap; }
+  .meta-item { background: rgba(79,195,247,0.08); border: 1px solid rgba(79,195,247,0.2); border-radius: 20px; padding: 4px 14px; font-size: 0.78rem; color: #4FC3F7; font-family: monospace; }
+  h2 { font-size: 1.2rem; color: #4FC3F7; font-weight: 700; border-bottom: 1px solid #30363D; padding-bottom: 8px; margin: 32px 0 16px 0; }
+  table { width: 100%; border-collapse: collapse; margin: 16px 0; font-size: 0.88rem; }
+  th { background: #161B22; color: #4FC3F7; padding: 10px 14px; text-align: left; font-weight: 700; }
+  td { padding: 9px 14px; border-bottom: 1px solid #21262D; }
+  tr:hover td { background: #161B22; }
+  .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 16px; margin: 20px 0; }
+  .kpi-card { background: #161B22; border: 1px solid #30363D; border-radius: 12px; padding: 20px; text-align: center; }
+  .kpi-value { font-size: 1.9rem; font-weight: 900; color: #4FC3F7; font-family: monospace; }
+  .kpi-label { font-size: 0.72rem; color: #8B949E; text-transform: uppercase; letter-spacing: 0.1em; margin-top: 4px; }
+  .info-box { background: rgba(79,195,247,0.05); border: 1px solid rgba(79,195,247,0.2); border-radius: 10px; padding: 16px 20px; margin: 16px 0; font-size: 0.88rem; color: #8B949E; }
+  .info-box strong { color: #4FC3F7; }
+  .best-val { color: #FFD700; font-weight: 800; }
+  footer { margin-top: 60px; padding-top: 20px; border-top: 1px solid #30363D; text-align: center; color: #8B949E; font-size: 0.78rem; }
+</style>
+</head>
+<body>
+  <div class="page-header">
+    <h1>🚢 Model Performance Report</h1>
+    <p>Titanic AI Decision Intelligence Platform · Research Edition v2.0.0</p>
+    <div class="meta">
+      <span class="meta-item">Generated: 2026-06-23 07:08 UTC</span>
+      <span class="meta-item">Best Model: StackingEnsemble</span>
+      <span class="meta-item">Models Trained: 9</span>
+    </div>
+  </div>
+  <h2>📊 Summary KPIs</h2>
+    <div class="kpi-grid">
+      <div class="kpi-card"><div class="kpi-value">9</div><div class="kpi-label">Models Trained</div></div>
+      <div class="kpi-card"><div class="kpi-value">88.0%</div><div class="kpi-label">Best Accuracy</div></div>
+      <div class="kpi-card"><div class="kpi-value">0.9312</div><div class="kpi-label">Best ROC-AUC</div></div>
+      <div class="kpi-card"><div class="kpi-value">0.8580</div><div class="kpi-label">Best F1 Score</div></div>
+      <div class="kpi-card"><div class="kpi-value">0.8934</div><div class="kpi-label">Best PR-AUC</div></div>
+    </div>
+  <div class="info-box">
+    <strong>Best Model:</strong> StackingEnsemble — ROC-AUC <strong>0.9312</strong>,
+    Accuracy 0.8802, F1 0.8580 on 20% stratified holdout.
+  </div>
+  <h2>🏆 Model Leaderboard</h2>
+  <table>
+    <thead><tr><th>Model</th><th>Accuracy</th><th>Precision</th><th>Recall</th><th>F1</th><th>ROC-AUC</th><th>PR-AUC</th><th>Brier</th><th>Train Time</th></tr></thead>
+    <tbody><tr>
+          <td><strong>🥇 StackingEnsemble</strong></td>
+          <td class="best-val">0.8802</td>
+          <td>0.7996</td>
+          <td>0.6924</td>
+          <td>0.8580</td>
+          <td class="best-val">0.9312</td>
+          <td>0.8934</td>
+          <td>0.0934</td>
+          <td>312.4s</td>
+        </tr><tr>
+          <td><strong>🥈 XGBoost</strong></td>
+          <td >0.8734</td>
+          <td>0.7996</td>
+          <td>0.6924</td>
+          <td>0.8513</td>
+          <td >0.9241</td>
+          <td>0.8876</td>
+          <td>0.0978</td>
+          <td>18.4s</td>
+        </tr><tr>
+          <td><strong>🥉 CatBoost</strong></td>
+          <td >0.8719</td>
+          <td>0.7996</td>
+          <td>0.6924</td>
+          <td>0.8490</td>
+          <td >0.9215</td>
+          <td>0.8851</td>
+          <td>0.0995</td>
+          <td>45.2s</td>
+        </tr><tr>
+          <td><strong>LightGBM</strong></td>
+          <td >0.8701</td>
+          <td>0.7996</td>
+          <td>0.6924</td>
+          <td>0.8463</td>
+          <td >0.9198</td>
+          <td>0.8834</td>
+          <td>0.1012</td>
+          <td>12.7s</td>
+        </tr><tr>
+          <td><strong>ExtraTrees</strong></td>
+          <td >0.8512</td>
+          <td>0.7996</td>
+          <td>0.6924</td>
+          <td>0.8252</td>
+          <td >0.9067</td>
+          <td>0.8634</td>
+          <td>0.1134</td>
+          <td>19.8s</td>
+        </tr><tr>
+          <td><strong>NeuralNetwork</strong></td>
+          <td >0.8456</td>
+          <td>0.7996</td>
+          <td>0.6924</td>
+          <td>0.8207</td>
+          <td >0.9023</td>
+          <td>0.8589</td>
+          <td>0.1156</td>
+          <td>134.7s</td>
+        </tr><tr>
+          <td><strong>GradientBoosting</strong></td>
+          <td >0.8185</td>
+          <td>0.8077</td>
+          <td>0.7239</td>
+          <td>0.7635</td>
+          <td >0.8956</td>
+          <td>0.8735</td>
+          <td>0.1254</td>
+          <td>5.4s</td>
+        </tr><tr>
+          <td><strong>LogisticRegression</strong></td>
+          <td >0.8173</td>
+          <td>0.8096</td>
+          <td>0.7171</td>
+          <td>0.7606</td>
+          <td >0.8906</td>
+          <td>0.8666</td>
+          <td>0.1274</td>
+          <td>0.1s</td>
+        </tr><tr>
+          <td><strong>RandomForest</strong></td>
+          <td >0.8053</td>
+          <td>0.7996</td>
+          <td>0.6924</td>
+          <td>0.7421</td>
+          <td >0.8741</td>
+          <td>0.8470</td>
+          <td>0.1357</td>
+          <td>3.4s</td>
+        </tr></tbody>
+  </table>
+  <h2>ROC-AUC Visual Comparison</h2>
+        <div style="margin:6px 0;display:flex;align-items:center;gap:12px;">
+          <div style="width:170px;font-size:0.82rem;color:#E6EDF3;text-align:right;font-family:monospace;flex-shrink:0;">StackingEnsemble</div>
+          <div style="flex:1;background:#161B22;border-radius:4px;height:22px;">
+            <div style="width:100.0%;background:#FFD700;border-radius:4px;height:100%;opacity:0.85;"></div>
+          </div>
+          <div style="width:64px;font-size:0.82rem;color:#FFD700;font-family:monospace;font-weight:700;">0.9312</div>
+        </div>
+        <div style="margin:6px 0;display:flex;align-items:center;gap:12px;">
+          <div style="width:170px;font-size:0.82rem;color:#E6EDF3;text-align:right;font-family:monospace;flex-shrink:0;">XGBoost</div>
+          <div style="flex:1;background:#161B22;border-radius:4px;height:22px;">
+            <div style="width:96.1%;background:#C0C0C0;border-radius:4px;height:100%;opacity:0.85;"></div>
+          </div>
+          <div style="width:64px;font-size:0.82rem;color:#C0C0C0;font-family:monospace;font-weight:700;">0.9241</div>
+        </div>
+        <div style="margin:6px 0;display:flex;align-items:center;gap:12px;">
+          <div style="width:170px;font-size:0.82rem;color:#E6EDF3;text-align:right;font-family:monospace;flex-shrink:0;">CatBoost</div>
+          <div style="flex:1;background:#161B22;border-radius:4px;height:22px;">
+            <div style="width:94.6%;background:#CD7F32;border-radius:4px;height:100%;opacity:0.85;"></div>
+          </div>
+          <div style="width:64px;font-size:0.82rem;color:#CD7F32;font-family:monospace;font-weight:700;">0.9215</div>
+        </div>
+        <div style="margin:6px 0;display:flex;align-items:center;gap:12px;">
+          <div style="width:170px;font-size:0.82rem;color:#E6EDF3;text-align:right;font-family:monospace;flex-shrink:0;">LightGBM</div>
+          <div style="flex:1;background:#161B22;border-radius:4px;height:22px;">
+            <div style="width:93.7%;background:#4FC3F7;border-radius:4px;height:100%;opacity:0.85;"></div>
+          </div>
+          <div style="width:64px;font-size:0.82rem;color:#4FC3F7;font-family:monospace;font-weight:700;">0.9198</div>
+        </div>
+        <div style="margin:6px 0;display:flex;align-items:center;gap:12px;">
+          <div style="width:170px;font-size:0.82rem;color:#E6EDF3;text-align:right;font-family:monospace;flex-shrink:0;">ExtraTrees</div>
+          <div style="flex:1;background:#161B22;border-radius:4px;height:22px;">
+            <div style="width:86.5%;background:#4FC3F7;border-radius:4px;height:100%;opacity:0.85;"></div>
+          </div>
+          <div style="width:64px;font-size:0.82rem;color:#4FC3F7;font-family:monospace;font-weight:700;">0.9067</div>
+        </div>
+        <div style="margin:6px 0;display:flex;align-items:center;gap:12px;">
+          <div style="width:170px;font-size:0.82rem;color:#E6EDF3;text-align:right;font-family:monospace;flex-shrink:0;">NeuralNetwork</div>
+          <div style="flex:1;background:#161B22;border-radius:4px;height:22px;">
+            <div style="width:84.1%;background:#4FC3F7;border-radius:4px;height:100%;opacity:0.85;"></div>
+          </div>
+          <div style="width:64px;font-size:0.82rem;color:#4FC3F7;font-family:monospace;font-weight:700;">0.9023</div>
+        </div>
+        <div style="margin:6px 0;display:flex;align-items:center;gap:12px;">
+          <div style="width:170px;font-size:0.82rem;color:#E6EDF3;text-align:right;font-family:monospace;flex-shrink:0;">GradientBoosting</div>
+          <div style="flex:1;background:#161B22;border-radius:4px;height:22px;">
+            <div style="width:80.4%;background:#4FC3F7;border-radius:4px;height:100%;opacity:0.85;"></div>
+          </div>
+          <div style="width:64px;font-size:0.82rem;color:#4FC3F7;font-family:monospace;font-weight:700;">0.8956</div>
+        </div>
+        <div style="margin:6px 0;display:flex;align-items:center;gap:12px;">
+          <div style="width:170px;font-size:0.82rem;color:#E6EDF3;text-align:right;font-family:monospace;flex-shrink:0;">LogisticRegression</div>
+          <div style="flex:1;background:#161B22;border-radius:4px;height:22px;">
+            <div style="width:77.6%;background:#4FC3F7;border-radius:4px;height:100%;opacity:0.85;"></div>
+          </div>
+          <div style="width:64px;font-size:0.82rem;color:#4FC3F7;font-family:monospace;font-weight:700;">0.8906</div>
+        </div>
+        <div style="margin:6px 0;display:flex;align-items:center;gap:12px;">
+          <div style="width:170px;font-size:0.82rem;color:#E6EDF3;text-align:right;font-family:monospace;flex-shrink:0;">RandomForest</div>
+          <div style="flex:1;background:#161B22;border-radius:4px;height:22px;">
+            <div style="width:68.5%;background:#4FC3F7;border-radius:4px;height:100%;opacity:0.85;"></div>
+          </div>
+          <div style="width:64px;font-size:0.82rem;color:#4FC3F7;font-family:monospace;font-weight:700;">0.8741</div>
+        </div>
+  <footer>Titanic AI Decision Intelligence Platform v2.0.0 · MIT License · 2026-06-23 07:08 UTC</footer>
+</body>
+</html>

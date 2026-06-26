@@ -1,0 +1,78 @@
+cff-version: 1.2.0
+message: "If you use this platform in your research, please cite it as below."
+type: software
+title: "Titanic AI Decision Intelligence Platform"
+abstract: >
+  A research-grade, production-ready machine learning platform for survival prediction
+  featuring 9 models (XGBoost, CatBoost, LightGBM, Random Forest, Extra Trees,
+  Gradient Boosting, Logistic Regression, MLP Neural Network, Stacking Ensemble),
+  five explainability methods (SHAP, LIME, PDP, ICE, Permutation Importance),
+  full MLOps stack (MLflow, DVC), real-time drift monitoring (Evidently AI),
+  FastAPI backend, Streamlit dashboard, and Docker deployment. Includes a
+  synthetic data generator producing 100,000+ statistically calibrated records.
+version: "2.0.0"
+date-released: "2024-01-15"
+license: MIT
+url: "https://github.com/YOUR_USERNAME/titanic-ai-platform"
+repository-code: "https://github.com/YOUR_USERNAME/titanic-ai-platform"
+keywords:
+  - machine-learning
+  - explainable-ai
+  - mlops
+  - xgboost
+  - shap
+  - lime
+  - fastapi
+  - streamlit
+  - mlflow
+  - titanic
+  - survival-prediction
+  - data-science
+  - feature-engineering
+  - model-monitoring
+  - drift-detection
+  - synthetic-data
+authors:
+  - name: "Titanic AI Platform Contributors"
+    email: "contact@titanic-ai-platform.dev"
+preferred-citation:
+  type: software
+  title: "Titanic AI Decision Intelligence Platform"
+  version: "2.0.0"
+  year: 2024
+  url: "https://github.com/YOUR_USERNAME/titanic-ai-platform"
+  license: MIT
+references:
+  - type: article
+    title: "A Unified Approach to Interpreting Model Predictions"
+    authors:
+      - family-names: "Lundberg"
+        given-names: "Scott M."
+      - family-names: "Lee"
+        given-names: "Su-In"
+    year: 2017
+    journal: "Advances in Neural Information Processing Systems"
+    volume: 30
+  - type: article
+    title: "Why Should I Trust You? Explaining the Predictions of Any Classifier"
+    authors:
+      - family-names: "Ribeiro"
+        given-names: "Marco Tulio"
+      - family-names: "Singh"
+        given-names: "Sameer"
+      - family-names: "Guestrin"
+        given-names: "Carlos"
+    year: 2016
+    journal: "KDD 2016"
+  - type: software
+    title: "XGBoost: A Scalable Tree Boosting System"
+    authors:
+      - family-names: "Chen"
+        given-names: "Tianqi"
+      - family-names: "Guestrin"
+        given-names: "Carlos"
+    year: 2016
+  - type: software
+    title: "MLflow: An Open Source Platform for the Machine Learning Lifecycle"
+    url: "https://mlflow.org"
+    year: 2018
