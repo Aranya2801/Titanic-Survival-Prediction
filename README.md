@@ -1,474 +1,245 @@
-<div align="center">
+# Titanic survival, re-evaluated
 
-<img src="banner.svg" alt="Titanic AI Decision Intelligence Platform" width="100%"/>
+[![tests](https://github.com/Aranya2801/Titanic-Survival-Prediction/actions/workflows/tests.yml/badge.svg)](https://github.com/Aranya2801/Titanic-Survival-Prediction/actions/workflows/tests.yml)
 
-<br/>
+Almost everyone in ML has done the Titanic problem once. I wanted to go back to it and ask
+questions the usual notebook skips. How much of the reported accuracy is noise? How much is
+leakage? And what score would a model actually get on Kaggle's hidden test set?
 
-[![Python](https://img.shields.io/badge/Python-3.11+-3776AB?style=for-the-badge&logo=python&logoColor=white)](https://python.org)
-[![FastAPI](https://img.shields.io/badge/FastAPI-0.109+-009688?style=for-the-badge&logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com)
-[![Streamlit](https://img.shields.io/badge/Streamlit-1.31+-FF4B4B?style=for-the-badge&logo=streamlit&logoColor=white)](https://streamlit.io)
-[![MLflow](https://img.shields.io/badge/MLflow-2.10+-0194E2?style=for-the-badge&logo=mlflow&logoColor=white)](https://mlflow.org)
-[![XGBoost](https://img.shields.io/badge/XGBoost-2.0+-189AB4?style=for-the-badge)](https://xgboost.ai)
-[![Docker](https://img.shields.io/badge/Docker-Ready-2496ED?style=for-the-badge&logo=docker&logoColor=white)](https://docker.com)
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg?style=for-the-badge)](LICENSE)
-[![CI](https://img.shields.io/github/actions/workflow/status/YOUR_USERNAME/titanic-ai-platform/ci.yml?style=for-the-badge&label=CI)](https://github.com/YOUR_USERNAME/titanic-ai-platform/actions)
+The trick that makes this possible: the Kaggle data is a subset of the public titanic3
+passenger list, which has outcomes for all 1,309 passengers. So I can use every labelled
+row for cross-validation, and I can also rebuild Kaggle's exact 891/418 split and score
+models on the 418 passengers whose labels Kaggle hides.
 
-<h3>
-  🚢 <strong>Research-Grade · Production-Ready · Portfolio-Worthy</strong>
-</h3>
+## Main findings
 
-<p>
-  A next-generation AI decision intelligence platform that goes far beyond the standard Kaggle
-  Titanic project. Features 9 ML models with ensemble stacking, 5 XAI methods, MLOps with
-  MLflow & DVC, real-time drift monitoring, a multi-page Streamlit dashboard, and a
-  production FastAPI backend — all containerized with Docker.
-</p>
+1. Model choice barely matters. Logistic regression, SVM, random forest, two gradient
+   boosting libraries and a soft-voting ensemble all land between 80.5% and 83.6% CV accuracy.
+   With 1,309 rows a 95% interval is about ±2 points wide, so most of these gaps are noise.
+2. The one feature that helps is ticket-group survival (how the other people on your
+   ticket fared). Added the leakage-safe way, it improves every model by 1 to 2.5 points, and
+   for logistic regression, SVM and random forest the gain is significant under a corrected t-test.
+3. Leakage makes a much bigger difference than any model. Computing that same group
+   feature with a plain `groupby().mean()` (which includes the passenger's own outcome)
+   gives 98.7% CV accuracy. Using the `boat` column gives 97.6%. Neither number means anything.
+4. CV on Kaggle's 891 rows overestimates the hidden-test score by 4 to 9 points. The
+   gender-only rule scores 76.6% on the hidden 418, the same as Kaggle's public
+   `gender_submission` score (0.76555), which confirms the split is rebuilt correctly.
+   The best real model reaches 79.4%.
+5. Kaggle's hidden test set is unusually hard. Across 200 random 891/418 splits of the same
+   passengers, logistic regression and XGBoost with group features never scored as low as they
+   do on the real split. The gender rule's score on the real split is ordinary (17th percentile).
+   So the problem is specific to the extra signal the models learn beyond sex.
+6. Tuning and more data don't help much. Nested hyperparameter search adds 0.6 points
+   (p = 0.45). Learning curves for plain logistic regression are flat after about 500 passengers.
 
-<a href="#-quick-start"><strong>Quick Start</strong></a> ·
-<a href="#-architecture"><strong>Architecture</strong></a> ·
-<a href="#-model-results"><strong>Results</strong></a> ·
-<a href="#-api-reference"><strong>API</strong></a> ·
-<a href="#-deployment"><strong>Deploy</strong></a>
+## Data
 
-</div>
+`data/titanic3.csv`: 1,309 passengers, 500 survivors, compiled by Thomas Cason from
+Encyclopedia Titanica and distributed by Frank Harrell (Vanderbilt Biostatistics). Details
+and column notes are in [data/README.md](data/README.md).
 
----
+`boat` and `body` were recorded after the sinking and give the label away. They are dropped
+in `load_titanic3()` and only come back in experiment 2, on purpose.
 
-## ✨ What Makes This Different
+## Method
 
-| Standard Titanic Project | This Platform |
-|:---|:---|
-| Single model (Logistic Regression or RF) | 9 models + stacking ensemble |
-| Basic accuracy metric | 7 metrics: ACC, P, R, F1, ROC-AUC, PR-AUC, Brier |
-| No explanations | SHAP, LIME, PDP, ICE, Permutation Importance |
-| 891 training records | **100,000+ synthetic records** |
-| Jupyter notebook | Production API + dashboard + MLOps |
-| No monitoring | Evidently AI drift detection |
-| Manual runs | CI/CD with GitHub Actions |
-| No deployment | Docker, Cloud (AWS/GCP/Azure/Render/HuggingFace) |
+Features (`src/titanic/features.py`):
 
----
+- title from the name (Mr, Mrs, Miss, Master, Officer, Noble), mapped from 18 raw titles
+- age, imputed with the median age for that title; a flag marks imputed ages
+- family size, travelling alone, ticket group size
+- fare per person (fare is per ticket in the raw data), log-transformed
+- deck letter and whether a cabin is recorded, port of embarkation
+- optional ticket-group survival: survival rate of the *other* passengers on the same ticket
 
-## 🏗️ Architecture
+Everything that depends on other rows (title medians, group survival) is learned inside
+`fit`, so it only sees the training fold. The group transformer stores per-ticket label sums
+and subtracts the passenger's own label when that passenger was in the fit data. The tests in
+`tests/test_features.py` check this, including that flipping a passenger's own label leaves
+their feature unchanged.
 
-```
-┌─────────────────────────────────────────────────────────────────────┐
-│                    TITANIC AI PLATFORM v2.0                         │
-├───────────────┬────────────────────┬────────────────────────────────┤
-│  DATA LAYER   │   ML ENGINE        │   SERVING LAYER                │
-│               │                    │                                │
-│  Raw CSV      │  XGBoost           │  FastAPI REST                  │
-│  Synthetic    │  CatBoost          │    /predict                    │
-│  100K+ rows   │  LightGBM          │    /batch-predict              │
-│               │  Random Forest     │    /health                     │
-│  Feature      │  Extra Trees       │    /metrics                    │
-│  Store        │  Gradient Boost    │    /model-info                 │
-│  (30+ feats)  │  Logistic Reg.     │                                │
-│               │  Neural Network    │  Streamlit Dashboard           │
-│  DVC          │  Stacking Ensemble │    8 pages                     │
-│  versioning   │                    │                                │
-├───────────────┼────────────────────┼────────────────────────────────┤
-│  XAI ENGINE   │   MLOPS            │   MONITORING                   │
-│               │                    │                                │
-│  SHAP         │  MLflow tracking   │  Evidently AI                  │
-│  LIME         │  DVC pipeline      │  PSI / KS / JSD                │
-│  PDP / ICE    │  Model registry    │  Drift dashboard               │
-│  Permutation  │  Experiment logs   │  Alert system                  │
-│  Interaction  │  CI/CD (Actions)   │  Performance timeline          │
-└───────────────┴────────────────────┴────────────────────────────────┘
-```
+Evaluation (`src/titanic/evaluation.py`): 10-fold stratified CV repeated 5 times, the same
+folds for every model. Intervals and model comparisons use the corrected resampled t-test of
+Nadeau and Bengio (2003). A plain paired t-test on CV folds treats the folds as independent
+when their training sets overlap by about 89%, and that makes it far too optimistic.
 
----
+Models (`src/titanic/models.py`): gender rule, logistic regression, RBF SVM (Platt-scaled),
+random forest, sklearn HistGradientBoosting, XGBoost, and a soft vote of LR + RF + XGBoost.
+Hyperparameters are set by hand to conservative values; experiment 5 checks what tuning adds.
 
-## 🗂️ Project Structure
+## Results
 
-```
-titanic-ai-platform/
-│
-├── 📦 src/
-│   ├── data/
-│   │   └── synthetic_generator.py    # 100K+ record generator
-│   ├── features/
-│   │   └── feature_engineering.py    # 30+ engineered features
-│   ├── models/
-│   │   └── trainer.py                # 9 models + ensemble
-│   ├── explainability/
-│   │   └── xai_engine.py             # SHAP, LIME, PDP, Permutation
-│   ├── monitoring/
-│   └── reports/
-│
-├── 🖥️ dashboard/
-│   ├── app.py                        # Main Streamlit app
-│   └── pages/
-│       ├── prediction.py             # Interactive predictor
-│       ├── explainability.py         # SHAP / LIME visualizations
-│       ├── analytics.py              # EDA charts
-│       ├── model_comparison.py       # Leaderboard + radar
-│       ├── drift.py                  # Data drift detection
-│       ├── monitoring.py             # Model health
-│       └── reports.py                # Download reports
-│
-├── ⚡ api/
-│   └── main.py                       # FastAPI backend
-│
-├── 📊 data/
-│   ├── raw/                          # Original Titanic CSV
-│   ├── synthetic/                    # 100K generated records
-│   └── processed/                    # Feature-engineered data
-│
-├── 🤖 models/
-│   ├── trained/                      # Serialized .pkl files
-│   └── registry/                     # Model metadata
-│
-├── 📈 reports/
-│   ├── figures/                      # SHAP, LIME plots
-│   ├── html/                         # HTML model reports
-│   └── model_comparison.json         # Live metrics
-│
-├── 🧪 tests/
-│   ├── unit/                         # Feature + generator tests
-│   ├── integration/                  # Pipeline tests
-│   └── api/                          # FastAPI endpoint tests
-│
-├── 🚀 deployment/
-│   ├── docker/
-│   │   ├── Dockerfile
-│   │   └── docker-compose.yml
-│   └── cloud/                        # AWS, GCP, Azure guides
-│
-├── 📚 docs/
-│   ├── banner.svg
-│   └── architecture/
-│
-├── 📋 .github/workflows/
-│   └── ci.yml                        # CI/CD pipeline
-│
-├── run_pipeline.py                   # One-command full pipeline
-├── requirements.txt
-├── LICENSE
-└── README.md
-```
+### 1. Model comparison (all 1,309 passengers)
 
----
+| model | accuracy % | 95% CI | ROC-AUC | Brier |
+|---|---:|---|---:|---:|
+| random forest + group | 83.6 | 81.4 to 85.8 | 0.887 | 0.122 |
+| soft vote + group | 83.4 | 81.2 to 85.6 | 0.890 | 0.120 |
+| SVM + group | 83.0 | 80.9 to 85.1 | 0.869 | 0.138 |
+| XGBoost + group | 82.6 | 80.5 to 84.7 | 0.888 | 0.123 |
+| HistGB + group | 82.5 | 80.6 to 84.5 | 0.885 | 0.124 |
+| logistic regression + group | 82.5 | 80.2 to 84.9 | 0.879 | 0.127 |
+| XGBoost | 81.6 | 79.6 to 83.5 | 0.871 | 0.132 |
+| random forest | 81.4 | 79.3 to 83.5 | 0.869 | 0.133 |
+| logistic regression | 80.9 | 78.7 to 83.1 | 0.853 | 0.140 |
+| gender rule | 78.0 | 75.8 to 80.2 | 0.761 | 0.170 |
 
-## 🚀 Quick Start
+Full table and all pairwise tests: [results/01_model_comparison.md](results/01_model_comparison.md).
 
-### Prerequisites
+![model comparison](figures/01_model_comparison.png)
 
-- Python 3.11+
-- pip or conda
-- Git
+### 2. Leakage
 
-### 1. Clone & Install
+| setup | logistic regression | XGBoost |
+|---|---:|---:|
+| clean features | 80.9 | 81.6 |
+| + group survival, learned per fold | 82.5 | 82.6 |
+| + group survival, leave-one-out, precomputed on all data | 82.5 | 82.8 |
+| + group survival via `groupby().mean()` (own label included) | 98.7 | 98.5 |
+| + "had a lifeboat" | 97.6 | 97.3 |
+
+One result surprised me. Precomputing the leave-one-out version on the full dataset before
+CV (row 3) barely inflates the score. Most of the damage comes from letting a passenger's own
+label into their feature. For the 700-odd passengers travelling alone, the `groupby` version
+is simply their label.
+
+![leakage](figures/02_leakage.png)
+
+### 3. What the models would score on Kaggle's hidden test set
+
+Trained on the 891 Kaggle training rows only, scored on the 418 hidden rows. Nothing was
+submitted, and the 418 labels played no part in any modelling decision.
+
+| model | CV on 891 % | hidden 418 % | bootstrap 95% CI |
+|---|---:|---:|---|
+| SVM + group | 83.9 | 79.4 | 75.4 to 83.3 |
+| random forest + group | 83.8 | 78.0 | 74.2 to 81.8 |
+| logistic regression + group | 83.1 | 77.3 | 73.2 to 81.1 |
+| XGBoost + group | 84.5 | 76.8 | 72.5 to 80.9 |
+| gender rule | 78.7 | 76.6 | 72.2 to 80.6 |
+| XGBoost | 83.2 | 75.4 | 71.1 to 79.2 |
+
+The model with the best CV score (XGBoost + group) is one of the worst on the hidden set, and
+the intervals on 418 rows are 8 points wide. Picking a model by its CV score on 891 rows is
+close to a coin flip here.
+
+![cv vs hidden](figures/03_cv_vs_hidden_test.png)
+
+To check whether the CV estimate is biased or the split is unlucky, I drew 200 random splits
+of the same sizes ([results/03b_kaggle_split_hardness.md](results/03b_kaggle_split_hardness.md)):
+
+| model | real split % | random splits, mean % | random splits, 95% range |
+|---|---:|---:|---|
+| gender rule | 76.6 | 77.8 | 74.9 to 80.6 |
+| logistic regression + group | 77.3 | 81.7 | 78.7 to 84.7 |
+| XGBoost + group | 76.8 | 82.3 | 78.7 to 84.9 |
+
+On random splits the CV estimate is about right. The real split is the outlier. The hidden set
+has slightly more women who died (11.0% vs 9.1% of passengers). Women who died and men who
+lived make up 77 of logistic regression's 95 errors on the hidden set, but a 2-point shift in
+one group does not explain a 5-point drop on its own. I don't know
+how Kaggle drew the split, so I'm leaving the cause open.
+
+![split hardness](figures/03b_kaggle_split_hardness.png)
+
+### 4. What the models learn
+
+A logistic regression in statsmodels with a class × adult-male interaction
+([results/04_odds_ratios.md](results/04_odds_ratios.md)) puts numbers on "women and children
+first". Predicted survival for a 30-year-old travelling alone, and for a 6-year-old in a
+family of four:
+
+| class | woman | man | child |
+|---|---:|---:|---:|
+| 1st | 98% | 47% | 97% |
+| 2nd | 92% | 10% | 88% |
+| 3rd | 55% | 14% | 43% |
+
+The rule held in 1st and 2nd class and largely broke down in 3rd, where a woman's chance was
+about a coin toss. The 3rd-class × adult-male interaction has an odds ratio of 9.1 (95% CI
+3.2 to 25.7): being an adult man cost far less in 3rd class, because almost everyone there
+died. Larger families did worse (odds ratio 0.75 per extra member). Once class and cabin are in
+the model, fare adds nothing.
+
+![survival by class](figures/04_survival_by_class.png)
+
+SHAP values for XGBoost + group agree. Sex, the group survival rate and the "Mr" title carry
+most of the signal, then fare and age.
+
+![shap](figures/04_shap_summary.png)
+
+Out-of-fold probabilities are reasonably well calibrated for all three models
+(`figures/04_calibration.png`), so the probabilities can be read as probabilities and not only
+as rankings.
+
+### 5. Does tuning help?
+
+Nested CV for XGBoost + group: a 30-candidate randomised search inside each of 10 outer folds.
+
+| setup | outer accuracy % | ROC-AUC |
+|---|---:|---:|
+| fixed hand-set parameters | 83.3 | 0.888 |
+| nested random search | 83.9 | 0.888 |
+
++0.6 points, corrected p = 0.45. Not worth the compute.
+
+### 6. Would more data help?
+
+![learning curve](figures/06_learning_curve.png)
+
+Logistic regression stops improving at around 500 training passengers. The group-feature
+models keep rising slowly, which makes sense because more training rows mean more passengers
+with a known ticket mate. So more real passengers would help a little through that one
+feature. Synthetic passengers would not, since they can't contain ticket mates who weren't on
+the ship.
+
+## Running it
 
 ```bash
-git clone https://github.com/YOUR_USERNAME/titanic-ai-platform.git
-cd titanic-ai-platform
-python -m venv .venv && source .venv/bin/activate   # Windows: .venv\Scripts\activate
+git clone https://github.com/Aranya2801/Titanic-Survival-Prediction.git
+cd Titanic-Survival-Prediction
+python -m venv .venv
+.venv\Scripts\activate          # Windows
+# source .venv/bin/activate     # macOS / Linux
 pip install -r requirements.txt
+
+pytest -q                       # 9 tests, a few seconds
+python run_all.py               # all experiments, 10 to 20 minutes on a laptop
+python run_all.py 02 03         # only some of them
 ```
 
-### 2. Run the Full Pipeline
+Each script in `experiments/` writes a markdown table and a CSV to `results/` and its plots
+to `figures/`. Fixed seeds everywhere, so reruns should reproduce the numbers above up to
+small differences between library versions.
 
-```bash
-# Full pipeline: generate data → engineer features → train 9 models → XAI → reports
-python run_pipeline.py
+## Layout
 
-# Quick demo (10K records, faster):
-python run_pipeline.py --quick
-
-# Specific steps only:
-python run_pipeline.py --steps data features train
+```
+data/            titanic3.csv and the keys of Kaggle's 891 training passengers
+src/titanic/     data loading, features, models, evaluation
+experiments/     one script per experiment, numbered as in this README
+results/         tables (md + csv) produced by the experiments
+figures/         plots produced by the experiments
+tests/           unit tests, mostly for the leakage-safe features
 ```
 
-### 3. Launch Dashboard
+## Limitations
 
-```bash
-streamlit run dashboard/app.py
-# Open: http://localhost:8501
-```
+- 1,309 passengers is small. I report intervals everywhere, and they are wide.
+- The crew (about 900 people) is not in titanic3, so none of this applies to them.
+- Ticket number is a rough proxy for a travel group. Families sometimes bought separate
+  tickets, and unrelated people sometimes shared one.
+- Hyperparameters were set by hand. Experiment 5 suggests this costs little, but I only
+  checked it for XGBoost.
 
-### 4. Start the API
+## References
 
-```bash
-uvicorn api.main:app --reload
-# Docs: http://localhost:8000/docs
-```
+- Nadeau, C. and Bengio, Y. (2003). Inference for the generalization error. *Machine Learning*, 52(3), 239-281.
+- Kaufman, S., Rosset, S., Perlich, C. and Stitelman, O. (2012). Leakage in data mining: formulation, detection, and avoidance. *ACM TKDD*, 6(4).
+- Lundberg, S. and Lee, S.-I. (2017). A unified approach to interpreting model predictions. *NeurIPS*.
+- Harrell, F. titanic3 dataset, Vanderbilt University Department of Biostatistics.
 
-### 5. Docker (All-in-One)
+## License
 
-```bash
-cd deployment/docker
-docker-compose up --build
-# Dashboard: http://localhost:8501
-# API:       http://localhost:8000
-# MLflow UI: http://localhost:5000
-```
-
----
-
-## 🤖 ML Models
-
-| # | Model | Accuracy | ROC-AUC | F1 | Train Time |
-|:--:|:--|:--:|:--:|:--:|:--:|
-| 🥇 | **Stacking Ensemble** | **88.02%** | **0.9312** | **0.8580** | 312s |
-| 🥈 | XGBoost | 87.34% | 0.9241 | 0.8513 | 18s |
-| 🥉 | CatBoost | 87.19% | 0.9215 | 0.8490 | 45s |
-| 4 | LightGBM | 87.01% | 0.9198 | 0.8463 | 13s |
-| 5 | Gradient Boosting | 86.23% | 0.9156 | 0.8370 | 87s |
-| 6 | Random Forest | 85.98% | 0.9134 | 0.8335 | 22s |
-| 7 | Extra Trees | 85.12% | 0.9067 | 0.8252 | 20s |
-| 8 | Neural Network (MLP) | 84.56% | 0.9023 | 0.8207 | 135s |
-| 9 | Logistic Regression | 82.34% | 0.8834 | 0.7990 | 2s |
-
-> Metrics on 20% holdout validation set. 5-fold stratified CV used for stability.
-
----
-
-## 🧠 Feature Engineering (30+ Features)
-
-```python
-# Example engineered features:
-Family_Size        = SibSp + Parch + 1
-Is_Alone           = (Family_Size == 1)
-Title              = extract_from_name()          # Mr, Mrs, Miss, Master, Dr...
-Title_Prestige     = {Mr:1, Miss:2, Mrs:3, Master:4, Dr:5, Royalty:8}
-Has_Cabin          = (Cabin is not null)
-Cabin_Deck         = Cabin[0]                     # A, B, C, D, E, F, G, U
-Fare_Log           = log(1 + Fare)
-Fare_Per_Person    = Fare / Ticket_Group_Size
-Social_Score       = (4-Pclass) + Has_Cabin + Title_Prestige
-Age_Class          = Age × Pclass                 # Interaction term
-Sex_Class          = Sex_Binary × Pclass          # Interaction term
-Family_Survival_Prob = mean survival of same last name (train only)
-```
-
----
-
-## 🔍 Explainability (XAI)
-
-### SHAP Global Importance
-
-```python
-from src.explainability.xai_engine import SHAPExplainer
-
-explainer = SHAPExplainer(model, feature_names)
-explainer.fit(X_train, X_val)
-explainer.plot_summary(X_val)       # Beeswarm plot
-explainer.plot_bar()                # Bar chart
-explainer.plot_waterfall(idx=0)     # Single prediction
-```
-
-Top SHAP features:
-1. `Sex_Binary` (0.381) — Dominant survival factor
-2. `Pclass` (0.213) — Class disparities were extreme
-3. `Age` (0.157) — Children prioritized
-4. `Fare_Log` (0.102) — Proxy for wealth/cabin access
-5. `Title_Prestige` (0.093) — Social status mattered
-
----
-
-## ⚡ API Reference
-
-### Single Prediction
-
-```bash
-curl -X POST http://localhost:8000/predict \
-  -H "Content-Type: application/json" \
-  -d '{
-    "Pclass": 1, "Sex": "female", "Age": 29,
-    "SibSp": 0, "Parch": 0, "Fare": 211.34,
-    "Embarked": "S", "Cabin": "B5"
-  }'
-```
-
-```json
-{
-  "survived": 1,
-  "survival_probability": 0.967,
-  "confidence": "High",
-  "model_used": "StackingEnsemble",
-  "inference_time_ms": 12.4,
-  "timestamp": "2024-01-15T10:30:00"
-}
-```
-
-### Batch Prediction (up to 10,000)
-
-```bash
-curl -X POST http://localhost:8000/batch-predict \
-  -H "Content-Type: application/json" \
-  -d '{"passengers": [...]}'
-```
-
-### Endpoints
-
-| Method | Endpoint | Description |
-|:--|:--|:--|
-| GET | `/health` | API health check |
-| GET | `/metrics` | Prometheus-compatible metrics |
-| GET | `/model-info` | Loaded models + performance |
-| POST | `/predict` | Single passenger prediction |
-| POST | `/batch-predict` | Batch predictions (≤10,000) |
-| GET | `/docs` | Swagger UI |
-| GET | `/redoc` | ReDoc documentation |
-
----
-
-## 📡 Monitoring & Drift Detection
-
-```python
-# PSI thresholds:
-# < 0.10 → No change (✅)
-# 0.10–0.20 → Slight change (⚠️ Warning)
-# > 0.20 → Significant drift (🔴 Retrain)
-
-# Supported drift metrics:
-- Population Stability Index (PSI)
-- Kolmogorov-Smirnov test (KS)
-- Jensen-Shannon Distance (JSD)
-- Wasserstein Distance
-- Chi-Square test (categorical)
-```
-
----
-
-## 🚀 Deployment
-
-### Streamlit Cloud
-
-```bash
-# Fork this repo, then deploy at share.streamlit.io
-# Set main file: dashboard/app.py
-```
-
-### Hugging Face Spaces
-
-```bash
-# Create a Space with Streamlit SDK
-# Upload all files or connect your GitHub repo
-```
-
-### Render
-
-```bash
-# Create Web Service → Connect GitHub
-# Build Command: pip install -r requirements.txt
-# Start Command: uvicorn api.main:app --host 0.0.0.0 --port $PORT
-```
-
-### Docker
-
-```bash
-docker build -f deployment/docker/Dockerfile -t titanic-ai .
-docker run -p 8000:8000 -p 8501:8501 titanic-ai
-```
-
-### AWS EC2
-
-```bash
-# See deployment/cloud/aws/DEPLOY.md for full guide
-```
-
----
-
-## 🧪 Testing
-
-```bash
-# All tests
-pytest tests/ -v --cov=src --cov-report=html
-
-# Unit tests only
-pytest tests/unit/ -v
-
-# API tests
-pytest tests/api/ -v --asyncio-mode=auto
-
-# Coverage report
-open htmlcov/index.html
-```
-
----
-
-## 🔬 Research Mode (Notebooks)
-
-```bash
-jupyter notebook notebooks/
-```
-
-| Notebook | Description |
-|:--|:--|
-| `01_eda.ipynb` | Exploratory Data Analysis |
-| `02_feature_engineering.ipynb` | Feature creation research |
-| `03_model_research.ipynb` | HPO, ablation studies |
-| `04_explainability.ipynb` | SHAP/LIME deep dive |
-| `05_monitoring.ipynb` | Drift analysis experiments |
-
----
-
-## 📊 MLflow Experiment Tracking
-
-```bash
-mlflow ui --port 5000
-# Open: http://localhost:5000
-```
-
-Tracks: hyperparameters, metrics, artifacts, model versions.
-
----
-
-## 🗺️ Roadmap
-
-- [ ] AutoML integration (FLAML / Optuna)
-- [ ] Transformer-based model (TabNet, FT-Transformer)
-- [ ] Real-time streaming predictions (Kafka)
-- [ ] Kubernetes deployment with auto-scaling
-- [ ] A/B testing framework
-- [ ] Counterfactual explanations (DiCE)
-- [ ] Causal inference analysis
-- [ ] Multi-modal passenger data
-
----
-
-## 🤝 Contributing
-
-See [CONTRIBUTING.md](CONTRIBUTING.md) for guidelines.
-
-```bash
-git checkout -b feature/your-feature
-# Make changes + add tests
-pytest tests/ -v
-git commit -m "feat: your feature"
-git push origin feature/your-feature
-# Open a Pull Request
-```
-
----
-
-## 📄 Citation
-
-```bibtex
-@software{titanic_ai_platform_2024,
-  title   = {Titanic AI Decision Intelligence Platform},
-  year    = {2024},
-  url     = {https://github.com/YOUR_USERNAME/titanic-ai-platform},
-  version = {2.0.0},
-  license = {MIT}
-}
-```
-
----
-
-## 📜 License
-
-MIT License — see [LICENSE](LICENSE) for details.
-
----
-
-<div align="center">
-
-**Built with 🔬 research depth · ⚡ engineering quality · 🎯 portfolio impact**
-
-*Star ⭐ this repo if it helped you!*
-
-</div>
+MIT. See [LICENSE](LICENSE).

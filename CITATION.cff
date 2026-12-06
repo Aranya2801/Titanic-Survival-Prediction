@@ -1,0 +1,17 @@
+cff-version: 1.2.0
+message: "If you use this code or the results, please cite it like this."
+type: software
+title: "Titanic survival, re-evaluated: leakage, noise and what the models actually learn"
+authors:
+  - family-names: Ghosh
+    given-names: Aranya
+version: "1.0.0"
+date-released: "2026-12-06"
+license: MIT
+repository-code: "https://github.com/Aranya2801/Titanic-Survival-Prediction"
+keywords:
+  - titanic
+  - data leakage
+  - cross-validation
+  - model evaluation
+  - interpretability
